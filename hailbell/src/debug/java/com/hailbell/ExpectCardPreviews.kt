@@ -9,7 +9,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import java.time.ZoneId
+import java.util.TimeZone
 import java.util.Locale
 
 // Previews of each state, in English. Rendered with Android Studio's preview or Paparazzi-free screenshots.
@@ -22,7 +22,7 @@ private fun PreviewCard(expect: Expect, notify: ReplyTime.Notify, dark: Boolean,
     val theme = ChatTheme(Appearance(), dark)
     Column(Modifier.background(theme.background).padding(12.dp)) {
         ExpectCardContent(
-            ReplyTime.words(expect, previewNow, ZoneId.of("Europe/London"), Locale.UK, is24, "en"),
+            ReplyTime.words(expect, previewNow, TimeZone.getTimeZone("Europe/London"), Locale.UK, is24, "en"),
             expect.name, notify, theme, {},
         )
     }

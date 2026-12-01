@@ -1,6 +1,6 @@
 # Hailbell for Android
 
-In-app support chat and push notifications for Android 8 (API 26) and later, in Kotlin and Jetpack Compose. Customers write from a native chat screen inside your app; you answer from the [Hailbell](https://hailbell.com) dashboard, Discord or Telegram, and your reply reaches them live or as a push notification. It mirrors the iOS SDK: the same API names, the same screens and the same server.
+In-app support chat and push notifications for Android 7 (API 24) and later, in Kotlin and Jetpack Compose. Customers write from a native chat screen inside your app; you answer from the [Hailbell](https://hailbell.com) dashboard, Discord or Telegram, and your reply reaches them live or as a push notification. It mirrors the iOS SDK: the same API names, the same screens and the same server.
 
 When the support AI hands a chat to your team while nobody is around, the chat shows a reply time card saying when to expect a reply, in the customer's own time, with a button to turn on notifications. The card arrived in 1.3.0; earlier versions show the same words as a normal message.
 
@@ -28,7 +28,7 @@ dependencies {
 
 Requirements:
 
-- minSdk 26, compileSdk 36 or later, Java 17.
+- minSdk 24, compileSdk 36 or later, Java 17.
 - The library brings OkHttp, Coil, Compose and `lifecycle-process`. A review card's button opens your Play Store listing.
 - It has no Firebase dependency. The app passes FCM tokens and messages in.
 - Its manifest adds `INTERNET`, `POST_NOTIFICATIONS` and the chat activity, and Gradle merges them.

@@ -9,11 +9,13 @@ import org.junit.Test
 import java.time.ZoneId
 import java.time.ZonedDateTime
 import java.util.Locale
+import java.util.TimeZone
 
 /** The reply time card: parsing `expect`, its words from a fixed clock, and what it offers. */
 class ReplyTimeTest {
-    private val london = ZoneId.of("Europe/London")
-    private fun at(y: Int, mo: Int, d: Int, h: Int, mi: Int = 0, zone: ZoneId = london) =
+    private val londonId = ZoneId.of("Europe/London")
+    private val london = TimeZone.getTimeZone("Europe/London")
+    private fun at(y: Int, mo: Int, d: Int, h: Int, mi: Int = 0, zone: ZoneId = londonId) =
         ZonedDateTime.of(y, mo, d, h, mi, 0, 0, zone).toInstant().toEpochMilli()
 
     // Wednesday 26 November 2025, 15:00 in London.
@@ -57,7 +59,7 @@ class ReplyTimeTest {
         assertEquals("09:00 on Saturday", phrase(at(2025, 11, 29, 9)))
         assertTrue(phrase(at(2025, 11, 26, 23, 30), is24 = false).matches(Regex("11:30\\W*pm tonight", RegexOption.IGNORE_CASE)))
         // The device's zone decides the day: 23:30 in London is already tomorrow in Kolkata.
-        val kolkata = ZoneId.of("Asia/Kolkata")
+        val kolkata = TimeZone.getTimeZone("Asia/Kolkata")
         assertEquals("05:00 tomorrow", ReplyTime.whenPhrase(at(2025, 11, 26, 23, 30), now, kolkata, Locale.UK, true, "en"))
         // Words and weekday in the reader's language.
         assertEquals("09:00 samedi", ReplyTime.whenPhrase(at(2025, 11, 29, 9), now, london, Locale.FRANCE, true, "fr"))
