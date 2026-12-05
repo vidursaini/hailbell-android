@@ -26,6 +26,30 @@ class ReplyTest {
         assertEquals(m, Message.parse(m.json()))
     }
 
+    @Test fun videoOnlyQuotes() {
+        val m = Message.parse(JSONObject("""{"id":"m4","author":"agent","body":"got it","createdAt":4,"replyTo":{"id":"m1","author":"user","body":"","image":true,"video":true}}"""))
+        val q = m.replyTo!!
+        assertTrue(q.image)
+        assertTrue(q.video)
+        assertEquals("video", quoteMediaKey(q.video))
+        assertEquals(m, Message.parse(m.json()))
+        // Older servers send no `video`: the quote stays a photo.
+        val old = Message.parse(JSONObject("""{"id":"m5","author":"user","body":"x","createdAt":5,"replyTo":{"id":"m1","author":"agent","body":"","image":true}}"""))
+        assertFalse(old.replyTo!!.video)
+        assertEquals("photo", quoteMediaKey(old.replyTo!!.video))
+        assertFalse(old.replyTo!!.json().has("video"))
+    }
+
+    @Test fun quotingAVideoMessageMarksItAVideo() {
+        val video = Attachment("v1", "/v", 720.0, 1280.0, "video/mp4", 12.0, 1e6, false)
+        val photo = Attachment("a1", "/x", null, null)
+        val m = Message("m1", "user", null, "", listOf(video), null, 1.0, null)
+        assertTrue(ReplyTo.of(m).video)
+        assertTrue(ReplyTo.of(m).image)
+        assertFalse("a photo and a video together read as a photo", ReplyTo.of(m.copy(attachments = listOf(photo, video))).video)
+        assertFalse(ReplyTo.of(m.copy(attachments = emptyList())).video)
+    }
+
     @Test fun messagesWithoutAQuoteStillParse() {
         assertNull(Message.parse(JSONObject("""{"id":"m0","author":"agent","body":"hi","createdAt":0}""")).replyTo)
         assertNull(Message.parse(JSONObject("""{"id":"m0","author":"agent","body":"hi","createdAt":0,"replyTo":null}""")).replyTo)
@@ -40,6 +64,7 @@ class ReplyTest {
         assertEquals("m1", q.id)
         assertEquals(200, q.body.length)
         assertTrue(q.image)
+        assertFalse(q.video)
         assertFalse(ReplyTo.of(m.copy(attachments = emptyList())).image)
     }
 

@@ -92,6 +92,7 @@ The full guide, with entry points, signed-in users, offers, the Play data safety
 | `Hailbell.log(message)` | Adds a line to the app's log. A bug report carries the last 50, cleaned of secrets. |
 | `Hailbell.logRequest(method, url, status)` | Records a failed request (status 0 for no answer, or 400 and up). A bug report carries the last 10. |
 | `Hailbell.networkInterceptor` | An OkHttp interceptor that calls `logRequest` for you. |
+| `suspend Hailbell.sendMessage(text)` | Sends `text` into the user's chat as their own message without opening the chat, for a "Report this" button. Throws if it can't be sent. |
 | `suspend Hailbell.deleteData()` | Deletes the user's chat, images and details from Hailbell. Throws if the server can't be reached. |
 
 `Message`, `Attachment`, `Card` and `BugReport` are public, for apps that read the conversation.
@@ -145,6 +146,7 @@ A teammate (from the dashboard, Discord, Telegram or Slack) or the support AI ca
 | `MessageRow.kt`, `Components.kt`, `Topics.kt`, `Composer.kt` | Bubbles, cards, avatars, topics, ticks and the composer |
 | `ChatTheme.kt` | Colours from the dashboard's Chat design |
 | `ImageEncoder.kt` | Photo resizing to JPEG under 1.4 MB |
+| `VideoEncoder.kt`, `VideoViews.kt` | Video compression with Media3 Transformer, the video tile and the full-screen player |
 | `NotifyAsk.kt`, `Push.kt` | The notification offer, the reply channel and `HailbellPush` |
 | `BugReports.kt`, `BugReportActivity.kt` | Tracked screens, shake detection, the screenshot and the report screen with markup |
 | `L10n.kt` | The chat's own words in 14 languages |
@@ -152,6 +154,12 @@ A teammate (from the dashboard, Discord, Telegram or Slack) or the support AI ca
 ## Building from source
 
 `./gradlew :hailbell:assembleRelease` builds the library with JDK 17 or later and the Android SDK. `./gradlew :hailbell:testReleaseUnitTest` runs the unit tests.
+
+## Videos
+
+When Hailbell allows videos for the app (the session answer carries `videos`), the composer's photo picker also offers videos, one per message. Screen recordings of a bug are the main use. The SDK checks the length first (2 minutes by default), then compresses the video on the phone with AndroidX Media3 Transformer: H.264 at most 1280 pixels on the long side, at most 30 frames a second, AAC audio at 64 kbps, and a bitrate of `min(1.5 Mbps, 18 MB × 8 / seconds − 64 kbps)`, so even the longest video stays under the 20 MB cap. "Preparing video…" shows while it compresses; removing the video from the field cancels it. A failed send retries without compressing or uploading the video again.
+
+Videos show in the chat as a tile with the first frame, a play button and the length, and play full screen in ExoPlayer. Hailbell deletes videos after 30 days, and the tile then reads "Video no longer available". `Attachment.isVideo`, `duration`, `size` and `expired` describe a video in apps that read the conversation. Media3 adds about 1.5 MB to the app before R8 shrinking. No permission is needed: the system photo picker grants access to the one video picked.
 
 ## Edited and deleted replies
 

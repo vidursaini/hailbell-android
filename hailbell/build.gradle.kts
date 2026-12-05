@@ -25,13 +25,17 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
-    kotlinOptions { jvmTarget = "17" }
-
     buildFeatures { compose = true }
 
     publishing {
         singleVariant("release") { withSourcesJar() }
     }
+}
+
+// `compilerOptions`, not `kotlinOptions`: Kotlin 2.2 and later refuse the old block, and the Hailbell
+// team app (android/) builds this module from source with its own, newer Kotlin.
+kotlin {
+    compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) }
 }
 
 dependencies {
@@ -49,6 +53,14 @@ dependencies {
     implementation("io.coil-kt:coil-compose:2.7.0")
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
+    // Videos: Transformer compresses a picked video on the phone (H.264, at most 1280 px), and
+    // ExoPlayer with its PlayerView plays videos full screen. Transformer brings ExoPlayer with it.
+    val media3 = "1.6.1"
+    implementation("androidx.media3:media3-transformer:$media3")
+    implementation("androidx.media3:media3-effect:$media3")
+    implementation("androidx.media3:media3-common:$media3")
+    implementation("androidx.media3:media3-exoplayer:$media3")
+    implementation("androidx.media3:media3-ui:$media3")
     // Play's in-app rating sheet for review cards.
 
     testImplementation("junit:junit:4.13.2")
