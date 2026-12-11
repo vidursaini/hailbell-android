@@ -73,7 +73,9 @@ The full guide, with entry points, signed-in users, offers, the Play data safety
 | API | Use |
 | --- | --- |
 | `Hailbell.configure(context, appId, baseUrl)` | Call once in `Application.onCreate()`. Also creates the reply notification channel. |
-| `Hailbell.open(activity)` | Opens the chat as a full-height sheet in its own activity. |
+| `Hailbell.open(activity)` | Opens the chat as a full-height sheet in its own activity. With Requests on, it opens the screen the dashboard puts first. |
+| `Hailbell.open(activity, HailbellSurface.REQUESTS)`, `HailbellSurface.CHAT` | 1.7.0. Opens one screen directly: the Requests board or the chat. |
+| `HailbellRequests(modifier)` | 1.7.0. The Requests board as a composable, for a tab of your own. |
 | `Hailbell.unreadCount: StateFlow<Int>` | Replies not yet read; use it for a badge. |
 | `Hailbell.teamPhoto: Bitmap?` | Deprecated: set the photo in the dashboard. A bundled photo shows only until the chat hears from Hailbell, and never once the dashboard signs replies as the team, turns photos off or sets a photo for this app. |
 | `Hailbell.identify(userId, name, email, identityToken)` | Who the user is. Only `identityToken`, an HS256 JWT signed with the app's identity secret, links the chat across devices. |
@@ -96,6 +98,30 @@ The full guide, with entry points, signed-in users, offers, the Play data safety
 | `suspend Hailbell.deleteData()` | Deletes the user's chat, images and details from Hailbell. Throws if the server can't be reached. |
 
 `Message`, `Attachment`, `Card` and `BugReport` are public, for apps that read the conversation.
+
+## Requests
+
+From 1.7.0 your app can have a Requests board: a public list where users post feature requests, upvote them and comment, and your team answers with a Team badge and moves each request through a status (In review, Planned, In progress, Completed). It is the same native Compose as the chat, in the customer's language, with reporting and hiding built in.
+
+You turn it on in the Hailbell dashboard, per app, and pick which screen opens first: the board (with a button to the chat), the chat (with a button to the board), or the board only. `Hailbell.open(activity)` follows that choice, so an app that already calls `open` gets the board without a code change once it ships with 1.7.0. A chat-only app needs no change either: `open` keeps showing the chat as a sheet, exactly as before.
+
+To open one screen whatever the dashboard puts first:
+
+```kotlin
+Hailbell.open(activity, HailbellSurface.REQUESTS)   // the board
+Hailbell.open(activity, HailbellSurface.CHAT)       // the chat
+```
+
+If the dashboard has that screen off, the one that is on opens instead. With Requests on, the screen is full screen in its own activity, `com.hailbell.RequestsActivity`, which the library's manifest declares for you.
+
+To give the board a tab of its own, place the `HailbellRequests()` composable in that tab. It keeps its own screens (the board, a request, a new request, the chat) inside the space you give it, so your bottom bar stays in view, and the system back button steps back through them:
+
+```kotlin
+when (tab) {
+    Tab.Requests -> HailbellRequests(Modifier.fillMaxSize())
+    // your other tabs
+}
+```
 
 ## Bug reports
 
