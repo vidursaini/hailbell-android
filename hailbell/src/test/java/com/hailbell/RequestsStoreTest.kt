@@ -521,6 +521,71 @@ class RequestsStoreTest {
         assertNull(store.notice.value)
     }
 
+    @Test fun theSavedBoardsOwnerIsAnsweredEvenWhenTheBoardIsEmptiedWhileItIsRead() = runTest {
+        // reset() asks who owned the saved board, for a tapped request push (PushTaps.kt).
+        val fresh = RequestsStore(storeScope())
+        var owned: Boolean? = null
+        fresh.owned { owned = it }
+        assertEquals("nothing saved, nobody's", false, owned)
+
+        val dir = folder()
+        val (first, _) = board()
+        first.attach("app_1", dir)
+        first.adopt(null)
+        first.load(open)
+        owned = null
+        first.owned { owned = it }
+        assertEquals("an install nobody signed in to", false, owned)
+        first.adopt("user_1")
+        first.owned { owned = it }
+        assertEquals(true, owned)
+
+        // The next launch: reset() straight after configure, before the saved board is read.
+        val disk = QueuedDisk()
+        val late = RequestsStore(storeScope(), disk)
+        late.attach("app_1", dir)
+        owned = null
+        late.owned { owned = it }
+        late.reset()
+        assertNull("not known yet", owned)
+        disk.drain()
+        assertEquals("what was on the disk answers", true, owned)
+        late.owned { owned = it }
+        assertEquals("and it is forgotten now", false, owned)
+    }
+
+    @Test fun aBoardEmptiedForAnotherUserSaysSoAndAFirebaseTokenDoesNot() = runTest {
+        val dir = folder()
+        val (store, _) = board()
+        var changes = 0
+        store.ownerChanged = { changes++ }
+        store.attach("app_1", dir)
+        store.adopt(null)
+        store.load(open)
+        store.adopt("user_1")
+        store.adopt("user_1")
+        assertEquals("the first user of the install, and the same one again", 0, changes)
+        store.adoptAnyone()
+        assertEquals("a Firebase token names nobody: the session tells its users apart", 0, changes)
+        store.adopt("user_2")
+        assertEquals("after a Firebase user, a named one is someone else", 1, changes)
+        store.adopt("user_3")
+        assertEquals(2, changes)
+        // identify before configure: known once the saved board is read.
+        store.sessionStarted()
+        store.load(open)
+        advanceUntilIdle()
+        val disk = QueuedDisk()
+        val next = RequestsStore(storeScope(), disk)
+        var later = 0
+        next.ownerChanged = { later++ }
+        next.adopt("user_4")
+        next.attach("app_1", dir)
+        assertEquals(0, later)
+        disk.drain()
+        assertEquals(1, later)
+    }
+
     @Test fun identifyingAsADifferentUserEmptiesTheBoardLikeReset() = runTest {
         val dir = folder()
         val (store, api) = board()

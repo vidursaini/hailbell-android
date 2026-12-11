@@ -62,7 +62,7 @@ class SupportPushService : FirebaseMessagingService() {
 }
 ```
 
-Pass every message to `handleMessage`. Campaign pushes are data-only and the SDK shows them itself, and some Hailbell data messages are silent checks that must show nothing.
+Pass every message to `handleMessage`. Campaign pushes and pushes about a request are data-only and the SDK shows them itself, and some Hailbell data messages are silent checks that must show nothing.
 
 4. On sign-out call `Hailbell.reset()`. When a user deletes their account, call `Hailbell.deleteData()` and stop if it throws.
 
@@ -114,6 +114,21 @@ Hailbell.open(activity, HailbellSurface.CHAT)       // the chat
 
 If the dashboard has that screen off, the one that is on opens instead. With Requests on, the screen is full screen in its own activity, `com.hailbell.RequestsActivity`, which the library's manifest declares for you.
 
+### Pushes about a request
+
+From 1.8.0 your users hear about their requests by push: the team commented or changed the status, someone replied to their comment, or a request they voted for was completed. You turn these on and off per app in the dashboard, with the board's other settings. They arrive through the `handleMessage` call you already have and show on the same channel as chat replies; two pushes about one request replace each other. There is nothing to add to your app.
+
+A tap opens the board on that request, with the board's list one step back and your app behind it:
+
+- With the app closed, the tap starts the app, and the request opens over it once Hailbell's session has started, so it opens for the person who is signed in. Call `Hailbell.configure` (and `identify`) in `Application.onCreate` as usual. The wait is four seconds at most: with a slow or failed connection the request screen opens anyway and offers a retry.
+- With the app open or in the background, it opens at once. A Requests screen that is already up comes to the front and moves to that request instead of a second one opening, and a chat sheet that is up closes. Screens your app opened above the Requests screen, such as a paywall, are not closed: they stay under the request, and going back from the board returns to them.
+- If the request was deleted meanwhile, the board's list opens with a line saying it is no longer available.
+- If Requests is off for the app, the tap does what any Hailbell push does: it opens the push's link if it has one, and your app otherwise. The chat does not open.
+- A tap that is still waiting opens nothing once another person takes over the app: `Hailbell.reset()` with someone signed in, `deleteData()`, or `identify` for another account. The same rules as on iOS: `identify` for the user who is already signed in (or the first sign-in on the install) keeps the tap, and so does a `reset()` while nobody is signed in, so an app may call either at every start. Two Firebase users are told apart when the session answers.
+- A tap that could not open within a minute is dropped, for an app that calls `Hailbell.configure` only after its own sign-in screen.
+
+An app that draws Hailbell's notifications itself passes the tapped push's data to `HailbellPush.handleTap(context, data)` for the same result. One tap reported twice within two seconds opens once, for a request and for a campaign (one open is counted). Call `handleTap` from the activity the tapped notification opened, or while your app is in front: Android does not let an app in the background start a screen (Android 10 and later, stricter from 12), so a call from a service or a broadcast receiver there opens nothing, and Android reports no error.
+
 To give the board a tab of its own, place the `HailbellRequests()` composable in that tab. It keeps its own screens (the board, a request, a new request, the chat) inside the space you give it, so your bottom bar stays in view, and the system back button steps back through them:
 
 ```kotlin
@@ -155,6 +170,7 @@ A teammate (from the dashboard, Discord, Telegram or Slack) or the support AI ca
 | API | Use |
 | --- | --- |
 | `handleMessage(context, data, title, body): Boolean` | Call from `FirebaseMessagingService.onMessageReceived`. Shows a reply that arrived with the app open, unless the chat is on screen. Returns false for pushes that aren't Hailbell's. |
+| `handleTap(context, data): Boolean` | 1.8.0. Only for an app that shows Hailbell's pushes with its own code, or whose notification library hands it the taps: call it with the tapped push's data, from an activity or while the app is in front. Opens the request for a push about a request (with the app's board off: the push's link, else the app), the link for a campaign, the chat for a reply. Returns false for pushes that aren't Hailbell's, and for data whose `hb` can't be read. Notifications that `handleMessage` showed need no call. |
 | `isHailbell(data)` | True when an FCM data map came from Hailbell. |
 | `canNotify(context)` | Whether notifications are allowed for the app and the reply channel. |
 | `setTags(map)` | Key/value data for segments; `null` removes a tag. |
@@ -174,6 +190,7 @@ A teammate (from the dashboard, Discord, Telegram or Slack) or the support AI ca
 | `ImageEncoder.kt` | Photo resizing to JPEG under 1.4 MB |
 | `VideoEncoder.kt`, `VideoViews.kt` | Video compression with Media3 Transformer, the video tile and the full-screen player |
 | `NotifyAsk.kt`, `Push.kt` | The notification offer, the reply channel and `HailbellPush` |
+| `Campaigns.kt`, `PushTaps.kt` | Campaign and request pushes: showing them, and what a tap opens |
 | `BugReports.kt`, `BugReportActivity.kt` | Tracked screens, shake detection, the screenshot and the report screen with markup |
 | `L10n.kt` | The chat's own words in 14 languages |
 
