@@ -70,7 +70,7 @@ private class FakeRequestsApi : RequestsApi {
         return detail(id)
     }
 
-    override suspend fun createRequest(title: String, body: String, anonymous: Boolean): FeatureRequest {
+    override suspend fun createRequest(title: String, body: String, anonymous: Boolean, consent: String?): FeatureRequest {
         calls += if (anonymous) "create $title anonymous" else "create $title"
         pass()
         return FeatureRequest("new", title, body, mine = true, voted = true, votes = 1, author = RequestAuthor(you = true))
@@ -95,7 +95,7 @@ private class FakeRequestsApi : RequestsApi {
         return VoteAnswer(n, voted)
     }
 
-    override suspend fun comment(requestId: String, body: String, parentId: String?): RequestComment {
+    override suspend fun comment(requestId: String, body: String, parentId: String?, consent: String?): RequestComment {
         calls += "comment $requestId ${parentId ?: "-"}"
         pass()
         return RequestComment("c${calls.size}", parentId, body, RequestAuthor(you = true))
@@ -120,6 +120,14 @@ private class QueuedDisk : RequestsDisk {
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class RequestsStoreTest {
+    @Test fun moderationIsSessionOnly() {
+        val raw = org.json.JSONObject("""{"mode":"requests","moderation":{"provider":"Example","revision":"r"}}""")
+        val config = RequestsConfig.parse(raw)!!
+        assertEquals(RequestsConfig.Moderation("Example", "r"), config.moderation)
+        assertNull(RequestsConfig.decode(RequestsConfig.encode(config))?.moderation)
+        raw.getJSONObject("moderation").remove("provider")
+        assertNull(RequestsConfig.parse(raw)?.moderation)
+    }
     private val open = RequestsListKey()
     private val a = FeatureRequest("a", "Dark mode", votes = 3, comments = 2)
     private val b = FeatureRequest("b", "Widgets", votes = 1)

@@ -102,6 +102,8 @@ The full guide, with entry points, signed-in users, offers, the Play data safety
 
 ## Requests
 
+**Optional moderation.** When configured, each public post, comment or reply asks whether to share its text (including any personal details) with the named service. The author can request team review or cancel. Older clients go to manual review on moderated boards. Private chat is excluded. No provider key goes in your app. [Set up moderation](https://hailbell.com/docs#request-moderation).
+
 From 1.7.0 your app can have a Requests board: a public list where users post feature requests, upvote them and comment, and your team answers with a Team badge and moves each request through a status (In review, Planned, In progress, Completed). It is the same native Compose as the chat, in the customer's language, with reporting and hiding built in.
 
 You turn it on in the Hailbell dashboard, per app, and pick which screen opens first: the board (with a button to the chat), the chat (with a button to the board), or the board only. `Hailbell.open(activity)` follows that choice, so an app that already calls `open` gets the board without a code change once it ships with 1.7.0. A chat-only app needs no change either: `open` keeps showing the chat as a sheet, exactly as before.

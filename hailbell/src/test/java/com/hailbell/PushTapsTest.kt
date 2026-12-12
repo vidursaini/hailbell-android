@@ -76,9 +76,9 @@ private class OneRequestApi : RequestsApi {
     }
 
     override suspend fun requests(tab: RequestsTab, sort: RequestsSort, query: String, cursor: String?) = RequestsPage(emptyList())
-    override suspend fun createRequest(title: String, body: String, anonymous: Boolean) = FeatureRequest("new", title)
+    override suspend fun createRequest(title: String, body: String, anonymous: Boolean, consent: String?) = FeatureRequest("new", title)
     override suspend fun vote(id: String, voted: Boolean) = VoteAnswer(1, voted)
-    override suspend fun comment(requestId: String, body: String, parentId: String?) = RequestComment("c", parentId, body, RequestAuthor(you = true))
+    override suspend fun comment(requestId: String, body: String, parentId: String?, consent: String?) = RequestComment("c", parentId, body, RequestAuthor(you = true))
     override suspend fun delete(target: RequestsTarget) {}
     override suspend fun report(target: RequestsTarget) {}
     override suspend fun hideAuthor(target: RequestsTarget) {}
