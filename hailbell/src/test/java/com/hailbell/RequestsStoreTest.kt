@@ -70,8 +70,8 @@ private class FakeRequestsApi : RequestsApi {
         return detail(id)
     }
 
-    override suspend fun createRequest(title: String, body: String): FeatureRequest {
-        calls += "create $title"
+    override suspend fun createRequest(title: String, body: String, anonymous: Boolean): FeatureRequest {
+        calls += if (anonymous) "create $title anonymous" else "create $title"
         pass()
         return FeatureRequest("new", title, body, mine = true, voted = true, votes = 1, author = RequestAuthor(you = true))
     }
@@ -746,6 +746,43 @@ class RequestsStoreTest {
         advanceUntilIdle()
         assertTrue(store.commentSends.value.isEmpty())
         assertNull(store.requestSend.value)
+    }
+
+    @Test fun aRequestIsPostedWithTheNameUnlessAskedOtherwise() = runTest {
+        val (store, api) = board()
+        store.load(open)
+        assertTrue(store.sendRequest("With my name", ""))
+        advanceUntilIdle()
+        store.clearRequestSend()
+        assertTrue(store.sendRequest("Without it", "", anonymous = true))
+        advanceUntilIdle()
+        assertEquals(listOf("create With my name", "create Without it anonymous"), api.calls.filter { it.startsWith("create") })
+    }
+
+    @Test fun onlyARefusalByTheServerCountsAsRefused() = runTest {
+        val (store, api) = board()
+        store.load(open)
+        api.failure = ApiError(429, "Too many")
+        store.sendRequest("One", "")
+        advanceUntilIdle()
+        assertTrue("the server said no", store.requestSend.value!!.refused)
+        store.clearRequestSend()
+        api.failure = java.io.IOException("offline")
+        store.sendRequest("Two", "")
+        advanceUntilIdle()
+        assertFalse("never reached the server", store.requestSend.value!!.refused)
+        assertEquals(L10n.text("requestsOffline"), store.requestSend.value!!.error)
+        store.clearRequestSend()
+        api.failure = ApiError(500, "Broken")
+        store.sendRequest("Three", "")
+        advanceUntilIdle()
+        assertFalse("a server fault is not a refusal", store.requestSend.value!!.refused)
+        store.clearRequestSend()
+        api.failure = null
+        store.sendRequest("Four", "")
+        advanceUntilIdle()
+        assertFalse(store.requestSend.value!!.refused)
+        assertTrue(store.requestSend.value!!.sent)
     }
 
     @Test fun aRequestOpenedAgainAfterADroppedLoadLoads() = runTest {
