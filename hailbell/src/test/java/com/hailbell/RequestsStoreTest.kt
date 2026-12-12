@@ -156,6 +156,26 @@ class RequestsStoreTest {
         assertEquals("no more pages, no more calls", 2, api.calls.size)
     }
 
+    @Test fun pullToRefreshGivesFailedPicturesAnotherTry() = runTest {
+        val (store, api) = board()
+        val photo = "https://cdn.example.com/u/gone.jpg"
+        FailedPhotos.clear()
+        val gone = IllegalStateException("BitmapFactory returned a null bitmap")
+        assertTrue(FailedPhotos.failed(photo, gone))
+        // Opening the board, or moving between its tabs, keeps what is known.
+        store.load(open)
+        assertTrue(FailedPhotos.has(photo))
+        store.refresh(open)
+        assertFalse("the board was pulled to refresh", FailedPhotos.has(photo))
+        assertEquals("and it loaded again", 2, api.calls.count { it.startsWith("list") })
+        assertTrue(FailedPhotos.failed(photo, gone))
+        store.loadDetail("a")
+        assertTrue(FailedPhotos.has(photo))
+        store.refreshDetail("a")
+        assertFalse("a request was pulled to refresh", FailedPhotos.has(photo))
+        assertEquals(2, api.calls.count { it == "get a" })
+    }
+
     @Test fun theSavedListShowsAtOnceAndOffline() = runTest {
         val dir = folder()
         val (first, api) = board()

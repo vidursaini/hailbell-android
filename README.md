@@ -87,7 +87,8 @@ The full guide, with entry points, signed-in users, offers, the Play data safety
 | `Hailbell.setPaywallPlacements(list)` | The placements an offer can open. |
 | `Hailbell.onPaywall` | `(placement, purchased) -> Unit`: open the paywall, and call `purchased()` if they buy. |
 | `Hailbell.setPushToken(token)` | The FCM registration token. |
-| `Hailbell.reset()` | On sign-out: clears the identity and the cached chat. |
+| `Hailbell.setProfile(name, photoUrl)` | 1.10.0. The user's public name and picture, for a Requests board set to *Names and pictures from your app*. See [Usernames and profile pictures](#usernames-and-profile-pictures-1100). |
+| `Hailbell.reset()` | On sign-out: clears the identity, the public profile and the cached chat. |
 | `Hailbell.shakeToReport` | Default false. When true, shaking the phone opens the bug report screen. |
 | `Hailbell.trackScreen(name)` | Remembers the screen the user is on. A bug report carries the last 10. |
 | `Hailbell.reportBug(activity)` | Takes a screenshot and opens the bug report screen, for a "Report a problem" button. |
@@ -115,6 +116,22 @@ Hailbell.open(activity, HailbellSurface.CHAT)       // the chat
 If the dashboard has that screen off, the one that is on opens instead. With Requests on, the screen is full screen in its own activity, `com.hailbell.RequestsActivity`, which the library's manifest declares for you.
 
 **Post anonymously (1.9.0).** When the board shows first names, the new-request form has a *Post anonymously* switch for a user whose name Hailbell knows. It starts off, says "Shown as Emma" or "Your name won't be shown" under it, and the choice is remembered on the phone. Other users see no name on that request or on its author's own comments under it. Your team still sees who posted it, marked *Posted anonymously* in the dashboard. It needs no code.
+
+### Usernames and profile pictures (1.10.0)
+
+If people have a public name and a picture in your app, such as "Night Owl 42" with an avatar, the board can show those instead of a first name. Pick **Names and pictures from your app** under *Names on posts* in the board's settings in the dashboard, and tell Hailbell who the person is:
+
+```kotlin
+Hailbell.setProfile("Night Owl 42", "https://cdn.example.com/avatars/42.png")
+```
+
+- **What to pass.** The name other users know them by (up to 40 characters) and the address of their picture. The picture must be a public `https` address of at most 500 characters; anything else counts as no picture. The phone loads it straight from that address, and Hailbell never fetches or stores it. Everyone on the board can see both, so pass only what is already public in your app.
+- **When to call it.** Whenever you know them: before or after `identify`, at every launch, signed in or not. It is kept on the phone, and the same values again do nothing. `null` clears that field, and `setProfile(null, null)` removes the profile.
+- **What shows.** A round picture before the name on their requests and comments, and "Shown as Night Owl 42" with the picture in the new-request form. Someone without a profile shows their first name (Emma), and a picture that fails to load leaves the name alone. A username made up only of your app's name and words like admin, support or team is not shown: that person shows their first name instead.
+- **Post anonymously still works.** The switch in the new-request form hides both the name and the picture on that request and on its author's comments under it.
+- **Two rules.** Call `Hailbell.reset()` at sign-out, and call `setProfile` after `identify` whenever the signed-in user changes. `reset()`, `deleteData()` and an `identify` for a different person forget the profile on the phone and send nothing, so what Hailbell holds changes only when you call `setProfile` with the next person's name and picture. If your app signs users in with a plain user id (no identity token or Firebase), Hailbell knows one person per install: when the user id changes and you set no profile for the new person, Hailbell takes the last person's name and picture off.
+
+A request or comment keeps the name and picture it was posted with. Users on an older version of your app see first names and no pictures.
 
 ### Pushes about a request
 
