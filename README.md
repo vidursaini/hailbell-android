@@ -165,6 +165,10 @@ None of this needs code: update the library, and the dashboard's chat design doe
 
 **One look while a screen is open.** The chat, the Requests board and the bug report stay light or dark for as long as they are up. The order: `Hailbell.darkMode` when your code sets it, else the dashboard's **Chat design › Light and dark** when it says *Always light* or *Always dark*, else the look of the activity that opened Hailbell, read at that moment: the phone's setting, or your app's own night mode. So an app that is dark through its own night mode gets dark Hailbell screens without setting anything in code. A screen opened from a notification tap has no activity under it, and takes the look your app last opened Hailbell with. On a fresh install with *Always light* or *Always dark* in the dashboard, the first open can change look once, when the first session answers.
 
+**App background (1.12.0).** Native iOS and Android SDKs 1.12.0 let apps supply their own decorative background for chat and Requests. Set Hailbell.supportBackground before opening support. The callback receives the resolved dark-mode flag. Clear it to use the dashboard background again. Use a full-size view without controls and avoid capturing a screen or activity.
+
+`Hailbell.supportBackground = { dark -> MyBackground(dark) }`
+
 **Gradient background.** In the dashboard's **Chat design › Colors**, *Gradient to* (a second color) and *Gradient direction* under *Chat background* make the background a gradient, for light and for dark. The chat and every Requests screen paint it behind their content, bars included. Text colors follow light or dark mode, not the gradient, so keep both colors light in the light palette and dark in the dark one.
 
 **Haptics.** The controls of the chat and Requests screens give a small tap, a vote that lands a slightly stronger one, and a request that is posted or refused its own pattern. They use the view's haptic feedback, so your app needs no vibrate permission, and the phone's touch feedback setting decides whether anything is felt.

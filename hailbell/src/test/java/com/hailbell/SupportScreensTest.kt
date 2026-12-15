@@ -16,6 +16,20 @@ import org.junit.Test
  * light or dark, the gradient background, the haptics, and what goes to the server.
  */
 class SupportScreensTest {
+    @Test fun customSupportBackgroundClearsSurfacesAndCanBeRemoved() {
+        val original = Hailbell.supportBackground
+        try {
+            Hailbell.supportBackground = { _ -> }
+            for (dark in listOf(false, true)) {
+                assertEquals(Color.Transparent, ChatTheme(Appearance(), dark).surface)
+            }
+            Hailbell.supportBackground = null
+            assertEquals(Color.White, ChatTheme(Appearance(), false).surface)
+        } finally {
+            Hailbell.supportBackground = original
+        }
+    }
+
     // light or dark
 
     @Test fun theAppsOwnSettingWinsOverEverything() {
